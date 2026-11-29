@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>방과후 올팍</title>
+<meta name="description" content="한국체육산업개발 스포츠센터 강좌 공공데이터로 우리 학교·동네에서 가까운 청소년 운동 강좌와 연습할 곳을 찾는 서비스">
+<meta name="theme-color" content="#0b0d10">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%2212%22 fill=%22%23c6f135%22/%3E%3Cg fill=%22none%22 stroke=%22%230b0d10%22 stroke-width=%222%22 stroke-linecap=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%227%22/%3E%3Cpath d=%22M5 12h14M12 5c-2.5 2 -2.5 12 0 14M12 5c2.5 2 2.5 12 0 14%22/%3E%3C/g%3E%3C/svg%3E">
+<script>
+  try { var t = localStorage.getItem('olpark.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css?v=30">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="#" aria-label="방과후 올팍 처음으로">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-3 2.4 -3 14.6 0 17M12 3.5c3 2.4 3 14.6 0 17"/></svg></span>
+      <b>방과후 올팍</b>
+    </a>
+    <nav class="tabs" role="tablist" aria-label="화면">
+      <button role="tab" class="tab on" data-view="find" aria-selected="true"><svg class="i" viewBox="0 0 24 24" data-ic="search"></svg>강좌 찾기</button>
+      <button role="tab" class="tab" data-view="my" aria-selected="false"><svg class="i" viewBox="0 0 24 24" data-ic="bookmark"></svg>내 운동<b id="my-count" class="cnt"></b></button>
+      <button role="tab" class="tab" data-view="ops" aria-selected="false"><svg class="i" viewBox="0 0 24 24" data-ic="building"></svg>센터 운영</button>
+      <button role="tab" class="tab" data-view="about" aria-selected="false"><svg class="i" viewBox="0 0 24 24" data-ic="info"></svg>데이터</button>
+    </nav>
+    <button type="button" class="icon-btn" id="theme" aria-label="밝은 화면으로 바꾸기"><svg class="i" viewBox="0 0 24 24" data-ic="sun"></svg></button>
+  </div>
+</header>
+
+<main>
+  <!-- 강좌 찾기 -->
+  <section id="view-find" class="view on">
+    <div class="hero">
+      <div class="wrap hero-in">
+        <div class="hero-copy">
+          <p class="kicker"><i></i><span id="kicker-month">스포츠센터 4곳 · 2026년 12월 강좌</span></p>
+          <h1>학교 끝나고<br><span class="hl">운동</span> 하나 할래?</h1>
+          <p class="lede">학교나 동네 이름을 넣으면 <b>내 학년이 들을 수 있는 강좌</b>가 가까운 센터부터 나와요.</p>
+          <p class="lede-pt"><svg class="i" viewBox="0 0 24 24" data-ic="pin"></svg><span><mark>수업 없는 날 연습할 곳</mark>도 같이 볼 수 있어요</span></p>
+          <div class="search combo" role="combobox" aria-haspopup="listbox" aria-owns="school-list">
+            <div class="search-box">
+              <svg class="i" viewBox="0 0 24 24" data-ic="search"></svg>
+              <label for="school" class="sr">학교 또는 동네 이름</label>
+              <input id="school" type="search" placeholder="학교나 동네 이름 (예: 서현중, 방이동)" autocomplete="off" aria-autocomplete="list" aria-controls="school-list">
+              <button type="button" class="go" id="go" aria-label="찾기"><svg class="i" viewBox="0 0 24 24" data-ic="arrow"></svg></button>
+            </div>
+            <ul id="school-list" class="combo-list" role="listbox" hidden></ul>
+          </div>
+          <div class="quick">
+            <p class="quick-h">또는 스포츠센터를 골라 바로 보기</p>
+            <div class="quick-grid" id="quick" role="group" aria-label="스포츠센터 고르기"></div>
+          </div>
+        </div>
+        <div class="hero-art" id="hero-art" aria-hidden="true">
+          <div class="fallback-art"></div>
+          <span class="tip">공을 눌러 보세요</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap pick" id="pick">
+      <div class="pick-head">
+        <h2>어떤 운동?</h2>
+        <small>여러 개 골라도 돼요</small>
+      </div>
+      <div class="sports" id="cat" role="group" aria-label="종목 고르기"></div>
+      <div class="conds">
+        <label class="pill-select"><svg class="i" viewBox="0 0 24 24" data-ic="school"></svg>
+          <span class="sr">학년</span>
+          <select id="grade">
+            <option value="0">학년 상관없음</option>
+            <option value="1">초등 1학년</option><option value="2">초등 2학년</option><option value="3">초등 3학년</option>
+            <option value="4">초등 4학년</option><option value="5">초등 5학년</option><option value="6">초등 6학년</option>
+            <option value="7" selected>중학교 1학년</option><option value="8">중학교 2학년</option><option value="9">중학교 3학년</option>
+            <option value="10">고등학교 1학년</option><option value="11">고등학교 2학년</option><option value="12">고등학교 3학년</option>
+          </select><svg class="i chev" viewBox="0 0 24 24" data-ic="down"></svg></label>
+        <label class="pill-select"><svg class="i" viewBox="0 0 24 24" data-ic="clock"></svg>
+          <span class="sr">시간</span>
+          <select id="slot">
+            <option value="방과후" selected>평일 방과후 15~19시</option>
+            <option value="저녁">평일 저녁 19~21시</option>
+            <option value="주말">주말</option>
+            <option value="">아무 때나</option>
+          </select><svg class="i chev" viewBox="0 0 24 24" data-ic="down"></svg></label>
+        <label class="pill-select"><svg class="i" viewBox="0 0 24 24" data-ic="coin"></svg>
+          <span class="sr">한 달 비용</span>
+          <select id="budget">
+            <option value="0">비용 상관없음</option>
+            <option value="50000">한 달 5만 원까지</option>
+            <option value="80000" selected>한 달 8만 원까지</option>
+            <option value="105000">이용권 지원액 이내 (10만 5천 원까지)</option>
+          </select><svg class="i chev" viewBox="0 0 24 24" data-ic="down"></svg></label>
+      </div>
+    </div>
+
+    <div id="result" class="wrap result" aria-live="polite"></div>
+  </section>
+
+  <!-- 내 운동 -->
+  <section id="view-my" class="view">
+    <div class="wrap page">
+      <div class="page-head">
+        <p class="kicker"><i></i>수강 전 · 수강 중 · 수료 후</p>
+        <h1>내 운동</h1>
+        <p>담아 둔 강좌마다 지금 단계를 누르면 먼저 해 볼 곳, 수업 없는 날 연습 약속, 강좌가 끝난 뒤 갈 곳이 나와요.</p>
+      </div>
+      <div id="my" class="my"></div>
+    </div>
+  </section>
+
+  <!-- 센터 운영 -->
+  <section id="view-ops" class="view">
+    <div class="wrap page">
+      <div class="page-head">
+        <p class="kicker"><i></i>센터 담당자용</p>
+        <h1>청소년 강좌 운영 현황</h1>
+        <p>같은 공개 데이터로 센터마다 청소년 강좌가 몇 시에, 몇 개 열리는지 봅니다. 방과후 시간대 빈자리와 데이터 보완점을 찾는 데 씁니다.</p>
+      </div>
+      <div id="ops"></div>
+    </div>
+  </section>
+
+  <!-- 데이터 -->
+  <section id="view-about" class="view">
+    <div class="wrap page">
+      <div class="page-head">
+        <p class="kicker"><i></i>공공데이터 활용 내역</p>
+        <h1>이 서비스가 쓰는 데이터</h1>
+      </div>
+      <div id="about"></div>
+    </div>
+  </section>
+</main>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-bg" data-close></div>
+  <div class="sheet-panel" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="sh-title">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <button type="button" class="icon-btn sh-close" data-close aria-label="닫기"><svg class="i" viewBox="0 0 24 24" data-ic="x"></svg></button>
+    <div class="sheet-scroll" id="sheet-body"></div>
+  </div>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>방과후 올팍(시연판) · 「2026년도 공공데이터 활용 경진대회」 출품작 · 강좌 정보는 공공데이터포털 개방 파일 기준이에요. 실제 접수 가능 여부와 금액은 센터에서 꼭 확인하세요. · 아이콘 Tabler Icons(MIT) · 지도 © OpenStreetMap</p>
+  </div>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="data.js?v=5"></script>
+<script src="data2.js?v=8"></script>
+<script src="icons.js?v=1"></script>
+<script src="app.js?v=27"></script>
+<script src="hero3d.js?v=2"></script>
+</body>
+</html>
